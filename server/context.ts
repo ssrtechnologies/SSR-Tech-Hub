@@ -68,25 +68,46 @@ export function safeEqual(left: string, right: string): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-/** Sliding-window limiter kept in memory. It resets when the server restarts. */
-export function createLimiter(max: number, windowMs: number, now: () => number) {
-  const hits = new Map<string, number[]>();
+/**
+ * Allows "max" tries for one key inside a time window.
+ * With Firestore the tries are counted in the database, because hosts such as Vercel run several copies of the
+ * server and each copy has its own memory. On one computer they are counted in memory and a restart clears them.
+ */
+export function createLimiter(ctx: Pick<AppContext, 'db' | 'now'>, name: string, max: number, windowMs: number) {
+  const memory = new Map<string, number[]>();
+  const shared = ctx.db.kind === 'firestore';
+  // Emails and network addresses are stored only as a hash.
+  const idOf = (key: string) => sha256(`${name}|${key}`);
+  const count = (hits: number[], time: number) => {
+    const recent = hits.filter((at) => time - at < windowMs);
+    const allowed = recent.length < max;
+    if (allowed) recent.push(time);
+    return { allowed, recent };
+  };
   return {
-    take(key: string): boolean {
-      const time = now();
-      if (hits.size > 5000) {
-        for (const [name, list] of hits) {
-          if (list.every((at) => time - at >= windowMs)) hits.delete(name);
+    async take(key: string): Promise<boolean> {
+      const time = ctx.now();
+      if (shared) {
+        const id = idOf(key);
+        return ctx.db.tx(async (tx) => {
+          const saved = await tx.get<{ id: string; hits: number[] }>('limits', id);
+          const { allowed, recent } = count(saved?.hits ?? [], time);
+          if (allowed) tx.set('limits', { id, hits: recent });
+          return allowed;
+        });
+      }
+      if (memory.size > 5000) {
+        for (const [id, hits] of memory) {
+          if (hits.every((at) => time - at >= windowMs)) memory.delete(id);
         }
       }
-      const recent = (hits.get(key) || []).filter((at) => time - at < windowMs);
-      const allowed = recent.length < max;
-      if (allowed) recent.push(time);
-      hits.set(key, recent);
+      const { allowed, recent } = count(memory.get(key) ?? [], time);
+      memory.set(key, recent);
       return allowed;
     },
-    reset(key: string): void {
-      hits.delete(key);
+    async reset(key: string): Promise<void> {
+      if (shared) await ctx.db.remove('limits', idOf(key));
+      else memory.delete(key);
     },
   };
 }

@@ -28,7 +28,9 @@ export interface AppConfig {
 export function loadConfig(env: NodeJS.ProcessEnv, rootDir: string): AppConfig {
   // "npm start" is the real website even when the host forgets to set NODE_ENV.
   const isProduction = env.NODE_ENV ? env.NODE_ENV === 'production' : env.npm_lifecycle_event === 'start';
-  const read = (name: string) => (env[name] || '').trim();
+  // A value copied from .env into a hosting form often brings its quote marks with it.
+  const unquote = (value = '') => value.trim().replace(/^(["'])([\s\S]*)\1$/, '$2');
+  const read = (name: string) => unquote(env[name]).trim();
   const permanentDisk = read('PERMANENT_DISK') === 'true';
   // Some hosts break line breaks inside a secret, so a base64 copy of the key file also works.
   const rawAccount = read('FIREBASE_SERVICE_ACCOUNT_JSON');
@@ -56,11 +58,19 @@ export function loadConfig(env: NodeJS.ProcessEnv, rootDir: string): AppConfig {
     }
   }
 
-  const siteUrl = (read('SITE_URL') || read('APP_URL')).replace(/\/+$/, '');
+  // Vercel gives the main address of the site by itself, and it follows your own domain once you add one.
+  const vercelAddress = read('VERCEL_PROJECT_PRODUCTION_URL');
+  // An address of your own computer is useless in emails that the live site sends.
+  const ownAddress = vercelAddress && /\/\/(localhost|127\.)/.test(read('SITE_URL')) ? '' : read('SITE_URL');
+  const siteUrl = (
+    ownAddress ||
+    (vercelAddress && `https://${vercelAddress}`) ||
+    read('APP_URL')
+  ).replace(/\/+$/, '');
   const siteUrlIsValid = /^https?:\/\/[^\s/]+$/.test(siteUrl);
   const mailUser = read('SMTP_USER');
   // Google shows app passwords with spaces, but they are typed without them.
-  const mailPassword = (env.SMTP_PASSWORD || '').replace(/\s+/g, '');
+  const mailPassword = unquote(env.SMTP_PASSWORD).replace(/\s+/g, '');
   let mail: MailConfig | null = null;
   let mailProblem = 'Not connected yet.';
   if (mailUser && mailPassword) {
@@ -81,7 +91,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, rootDir: string): AppConfig {
   }
 
   const adminEmail = read('ADMIN_EMAIL').toLowerCase();
-  const adminPassword = env.ADMIN_PASSWORD || '';
+  const adminPassword = unquote(env.ADMIN_PASSWORD);
 
   return {
     isProduction,

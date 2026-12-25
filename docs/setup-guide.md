@@ -87,7 +87,38 @@ The page gives the same answer for unknown emails, so nobody can use it to find 
 Only after a test purchase works, the refund policy is approved, and Firebase is connected: use the live keys and
 set `ALLOW_LIVE_PAYMENTS="true"`. The site refuses live keys until both are true.
 
-## 6. Google sign-in (optional)
+## 6. Put the site online with Vercel
+
+The project is ready for Vercel. The file `vercel.json` tells Vercel to publish the screens **and** run our server.
+
+1. Do step 2 (Firebase) first. Vercel has no disk of its own, so the site cannot run there without Firebase.
+2. Push the project to GitHub. Check on GitHub that there is **no `.env` file** and no Firebase key file.
+3. In Vercel, open the project, then **Settings > Environment Variables**. Add these for *Production*:
+
+| Name | Value | Needed |
+|---|---|---|
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Everything inside the Firebase key file | Always |
+| `ADMIN_EMAIL` | The admin's email | First time |
+| `ADMIN_PASSWORD` | 10 or more characters | First time |
+| `SMTP_USER`, `SMTP_PASSWORD` | From step 3 | For emails |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | From step 4 | For payments |
+
+4. Open **Deployments**, press the three dots on the newest one, and choose **Redeploy**. New values work only
+   after a redeploy.
+5. Open `https://YOUR-SITE/api/health`. It says `"status":"ok"` when everything is ready. Otherwise it tells you the
+   next step.
+6. Log in as admin, change the password on the Overview page, then delete `ADMIN_PASSWORD` in Vercel.
+
+`SITE_URL` is not needed on Vercel. The site finds its own address, also after you connect your own domain.
+
+If your computer and Vercel use the same Firebase key, they share one database: the same admin, students and courses.
+
+**Good to know**
+- Add videos as YouTube or Vimeo links. Vercel cannot keep uploaded video files.
+- After 8 wrong passwords the login waits 15 minutes. On the live site a redeploy does not clear this.
+- Vercel's free Hobby plan is for personal, non-commercial sites. An institute that sells courses needs Pro.
+
+## 7. Google sign-in (optional)
 
 Create an OAuth **Web client ID** in Google Cloud, add your site address under *Authorised JavaScript origins*,
 and set `GOOGLE_CLIENT_ID`. Only students see the Google button.

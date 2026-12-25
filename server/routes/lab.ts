@@ -6,14 +6,14 @@ import { findComputer, labBeat, labLogin, labLogout, pairComputer } from '../ser
 /** Used only by the lock screen on the lab computers. Every call except pairing needs the computer's own key. */
 export function labRoutes(ctx: AppContext): Router {
   const router = Router();
-  const pairing = createLimiter(10, 15 * 60 * 1000, ctx.now);
-  const logins = createLimiter(5, 10 * 60 * 1000, ctx.now);
+  const pairing = createLimiter(ctx, 'lab.pairing', 10, 15 * 60 * 1000);
+  const logins = createLimiter(ctx, 'lab.logins', 5, 10 * 60 * 1000);
   const computer = (req: Request) => findComputer(ctx, String(req.headers['x-lab-key'] || ''));
 
   router.post(
     '/pair',
     route(async (req, res) => {
-      if (!pairing.take(req.ip || '')) throw new HttpError(429, 'Too many wrong codes. Please wait 15 minutes.');
+      if (!(await pairing.take(req.ip || ''))) throw new HttpError(429, 'Too many wrong codes. Please wait 15 minutes.');
       res.json(await pairComputer(ctx, parse(pairSchema, req.body).code));
     })
   );
@@ -33,9 +33,9 @@ export function labRoutes(ctx: AppContext): Router {
       const input = parse(labLoginSchema, req.body);
       const who = input.door === 'pass' ? input.cardNo : input.email;
       // Counted per card, not per computer, so moving to another PC gives no extra guesses.
-      if (!logins.take(who)) throw new HttpError(429, 'Too many wrong tries. Please wait 10 minutes or ask at the desk.');
+      if (!(await logins.take(who))) throw new HttpError(429, 'Too many wrong tries. Please wait 10 minutes or ask at the desk.');
       const session = await labLogin(ctx, pc, input);
-      logins.reset(who);
+      await logins.reset(who);
       res.json({ session, serverNow: ctx.now() });
     })
   );

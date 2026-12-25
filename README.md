@@ -53,10 +53,12 @@ For the office computers, read [docs/lab-os-guide.md](docs/lab-os-guide.md).
   connected, an admin can create the link in **Admin > People** and send it.
 
 ## Hosting note
-The student platform needs a running Node.js server, such as AI Studio (Cloud Run) or Render. `vercel.json` only
-serves the pages, so accounts, payments and enquiries do not work on a plain Vercel deployment.
+The site needs a host that runs a server, not only one that publishes files.
 
-Limits on repeated login attempts are kept in memory, so they reset on restart and are counted per server.
+- **Vercel** works through `npm run build:vercel`, which `vercel.json` starts by itself. It needs Firebase.
+- **Render, Railway, Cloud Run or a VPS** work with `npm install`, `npm run build` and `npm start`.
+
+The steps are in [docs/setup-guide.md](docs/setup-guide.md). Open `/api/health` on the live site to check it.
 
 ## Where things are
 - `src/pages`: website, `learn` (lessons, notes, quizzes), `faculty`, `admin`, and `lab` (computer login screen)

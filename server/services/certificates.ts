@@ -112,8 +112,8 @@ const CYAN = rgb(0, 171 / 255, 196 / 255);
 const GREEN = rgb(107 / 255, 211 / 255, 139 / 255);
 const GREY = rgb(82 / 255, 98 / 255, 112 / 255);
 
-const require = createRequire(import.meta.url);
-const fontFile = (path: string) => fs.readFileSync(require.resolve(`@expo-google-fonts/manrope/${path}`));
+const packages = createRequire(import.meta.url);
+const fontFile = (path: string) => fs.readFileSync(packages.resolve(`@expo-google-fonts/manrope/${path}`));
 const LOGO = new URL('../assets/logo.png', import.meta.url);
 
 /** The font has Latin letters only. Other scripts would print as empty boxes. */

@@ -64,9 +64,9 @@ import { videoPath } from '../videos.ts';
 export function studentRoutes(ctx: AppContext): Router {
   const router = Router();
   router.use(attachUser(ctx));
-  const orderLimiter = createLimiter(20, 15 * 60 * 1000, ctx.now);
-  const codeLimiter = createLimiter(10, 15 * 60 * 1000, ctx.now);
-  const pinLimiter = createLimiter(10, 60 * 60 * 1000, ctx.now);
+  const orderLimiter = createLimiter(ctx, 'student.orderLimiter', 20, 15 * 60 * 1000);
+  const codeLimiter = createLimiter(ctx, 'student.codeLimiter', 10, 15 * 60 * 1000);
+  const pinLimiter = createLimiter(ctx, 'student.pinLimiter', 10, 60 * 60 * 1000);
 
   const visitor = (res: Response) => (res.locals.user as UserDoc | undefined) ?? null;
 
@@ -269,9 +269,9 @@ export function studentRoutes(ctx: AppContext): Router {
       const user = currentUser(res);
       const { slug, key } = req.params as { slug: string; key: string };
       const { code } = parse(startExamSchema, req.body);
-      if (code && !codeLimiter.take(user.id)) throw new HttpError(429, 'Too many wrong codes. Ask your instructor for help.');
+      if (code && !(await codeLimiter.take(user.id))) throw new HttpError(429, 'Too many wrong codes. Ask your instructor for help.');
       const attemptId = await startExam(ctx, user, slug, key, code);
-      codeLimiter.reset(user.id);
+      await codeLimiter.reset(user.id);
       res.status(201).json({ attemptId });
     })
   );
@@ -370,7 +370,7 @@ export function studentRoutes(ctx: AppContext): Router {
     route(async (req, res) => {
       const user = currentUser(res);
       const wanted = parse(orderSchema, req.body);
-      if (!orderLimiter.take(user.id)) throw new HttpError(429, 'Too many payment attempts. Please wait a few minutes.');
+      if (!(await orderLimiter.take(user.id))) throw new HttpError(429, 'Too many payment attempts. Please wait a few minutes.');
       const order = await createOrder(ctx, user, wanted);
       res.status(201).json({
         checkout: {
@@ -436,7 +436,7 @@ export function studentRoutes(ctx: AppContext): Router {
     route(async (req, res) => {
       const user = currentUser(res);
       const { pin } = parse(pinSchema, req.body);
-      if (!pinLimiter.take(user.id)) throw new HttpError(429, 'Too many PIN changes. Please try again in an hour.');
+      if (!(await pinLimiter.take(user.id))) throw new HttpError(429, 'Too many PIN changes. Please try again in an hour.');
       await setPin(ctx, user.id, pin);
       res.json({ pass: await viewPass(ctx, user.id) });
     })

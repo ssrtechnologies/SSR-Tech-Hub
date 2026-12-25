@@ -36,11 +36,11 @@ const TOO_MANY = 'Too many attempts. Please wait 15 minutes and try again.';
 
 export function accountRoutes(ctx: AppContext): Router {
   const router = Router();
-  const perAccount = createLimiter(8, QUARTER_HOUR, ctx.now);
-  const perAddress = createLimiter(60, QUARTER_HOUR, ctx.now);
-  const registrations = createLimiter(20, 60 * 60 * 1000, ctx.now);
+  const perAccount = createLimiter(ctx, 'account.perAccount', 8, QUARTER_HOUR);
+  const perAddress = createLimiter(ctx, 'account.perAddress', 60, QUARTER_HOUR);
+  const registrations = createLimiter(ctx, 'account.registrations', 20, 60 * 60 * 1000);
   // Stops anyone from filling a person's inbox with our emails.
-  const emailsPerPerson = createLimiter(3, QUARTER_HOUR, ctx.now);
+  const emailsPerPerson = createLimiter(ctx, 'account.emailsPerPerson', 3, QUARTER_HOUR);
 
   router.get('/me', attachUser(ctx), (_req, res) => {
     res.json({ user: res.locals.user ? toPublicUser(res.locals.user) : null });
@@ -50,7 +50,7 @@ export function accountRoutes(ctx: AppContext): Router {
     '/register',
     route(async (req, res) => {
       const input = parse(registerSchema, req.body);
-      if (!registrations.take(req.ip || '')) throw new HttpError(429, TOO_MANY);
+      if (!(await registrations.take(req.ip || ''))) throw new HttpError(429, TOO_MANY);
       const user = await createUser(ctx, {
         email: input.email,
         fullName: input.fullName,
@@ -68,16 +68,19 @@ export function accountRoutes(ctx: AppContext): Router {
     route(async (req, res) => {
       const input = parse(loginSchema, req.body);
       const accountKey = `${req.ip}|${input.email}`;
-      if (!perAddress.take(req.ip || '') || !perAccount.take(accountKey)) throw new HttpError(429, TOO_MANY);
+      if (!(await perAddress.take(req.ip || '')) || !(await perAccount.take(accountKey))) throw new HttpError(429, TOO_MANY);
       const user = await findUserByEmail(ctx, input.email);
       if (!(await checkPassword(input.password, user?.passwordHash ?? null)) || !user) {
-        // Helps while setting up on your own computer. The real website never says this.
-        if (input.door === 'admin' && !ctx.config.isProduction && !(await hasAdmin(ctx))) {
-          throw new HttpError(401, 'There is no admin account yet. Stop the site, run "npm run admin" in the terminal, then start it again.');
+        // Shown only while the site is being set up. Nobody can become an admin from a browser.
+        if (input.door === 'admin' && !(await hasAdmin(ctx))) {
+          const nextStep = ctx.config.isProduction
+            ? 'Add ADMIN_EMAIL and ADMIN_PASSWORD (10 or more characters) in your hosting settings, then redeploy.'
+            : 'Stop the site, run "npm run admin" in the terminal, then start it again.';
+          throw new HttpError(401, `There is no admin account yet. ${nextStep}`);
         }
         throw new HttpError(401, 'The email or password is not correct.');
       }
-      perAccount.reset(accountKey);
+      await perAccount.reset(accountKey);
       requireDoor(user, input.door);
       await startSession(ctx, req, res, user);
       res.json({ user: toPublicUser(user) });
@@ -88,7 +91,7 @@ export function accountRoutes(ctx: AppContext): Router {
     '/google',
     route(async (req, res) => {
       if (!ctx.verifyGoogle) throw new HttpError(503, 'Google sign-in is not set up yet.');
-      if (!perAddress.take(req.ip || '')) throw new HttpError(429, TOO_MANY);
+      if (!(await perAddress.take(req.ip || ''))) throw new HttpError(429, TOO_MANY);
       const { credential } = parse(googleSchema, req.body);
       const user = await signInWithGoogle(ctx, await ctx.verifyGoogle(credential));
       await startSession(ctx, req, res, user);
@@ -111,7 +114,7 @@ export function accountRoutes(ctx: AppContext): Router {
       if (!ctx.mail.enabled) {
         throw new HttpError(503, 'Email is not set up yet. Please message the SSR Technologies team for a new password link.');
       }
-      if (!perAddress.take(req.ip || '') || !emailsPerPerson.take(email)) throw new HttpError(429, TOO_MANY);
+      if (!(await perAddress.take(req.ip || '')) || !(await emailsPerPerson.take(email))) throw new HttpError(429, TOO_MANY);
       const user = await findUserByEmail(ctx, email);
       if (user && !user.disabled && !(await sendResetEmail(ctx, user))) {
         throw new HttpError(502, 'We could not send the email right now. Please try again in a few minutes.');
@@ -124,7 +127,7 @@ export function accountRoutes(ctx: AppContext): Router {
   router.post(
     '/confirm-email',
     route(async (req, res) => {
-      if (!perAddress.take(req.ip || '')) throw new HttpError(429, TOO_MANY);
+      if (!(await perAddress.take(req.ip || ''))) throw new HttpError(429, TOO_MANY);
       await confirmEmail(ctx, parse(tokenSchema, req.body).token);
       res.json({ ok: true });
     })
@@ -135,7 +138,7 @@ export function accountRoutes(ctx: AppContext): Router {
     attachUser(ctx),
     route(async (_req, res) => {
       const user = currentUser(res);
-      if (!emailsPerPerson.take(user.email)) throw new HttpError(429, TOO_MANY);
+      if (!(await emailsPerPerson.take(user.email))) throw new HttpError(429, TOO_MANY);
       if (!(await sendVerifyEmail(ctx, user))) {
         throw new HttpError(502, 'We could not send the email right now. Please try again later.');
       }
@@ -146,7 +149,7 @@ export function accountRoutes(ctx: AppContext): Router {
   router.post(
     '/reset-password',
     route(async (req, res) => {
-      if (!perAddress.take(req.ip || '')) throw new HttpError(429, TOO_MANY);
+      if (!(await perAddress.take(req.ip || ''))) throw new HttpError(429, TOO_MANY);
       const { token, password } = parse(resetSchema, req.body);
       await setPasswordWithLink(ctx, token, password);
       res.json({ ok: true });
@@ -169,7 +172,7 @@ export function accountRoutes(ctx: AppContext): Router {
     route(async (req, res) => {
       const user = currentUser(res);
       const input = parse(changePasswordSchema, req.body);
-      if (!perAccount.take(`change|${user.id}`)) throw new HttpError(429, TOO_MANY);
+      if (!(await perAccount.take(`change|${user.id}`))) throw new HttpError(429, TOO_MANY);
       if (user.passwordHash && !(await checkPassword(input.currentPassword, user.passwordHash))) {
         throw new HttpError(400, 'Your current password is not correct.', {
           currentPassword: 'Your current password is not correct.',

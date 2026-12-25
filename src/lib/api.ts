@@ -44,6 +44,10 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
         : 'The website is being updated. Please try again in a few minutes.'
     );
   }
+  // The host answered instead of our server, so the screens are online without a server behind them.
+  if (data === null && [404, 405].includes(response.status)) {
+    throw new ApiError(response.status, 'The website server is not running on this hosting yet.');
+  }
   if (!response.ok || data === null) {
     throw new ApiError(
       response.status,

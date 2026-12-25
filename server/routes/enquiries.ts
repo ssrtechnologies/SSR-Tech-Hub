@@ -10,14 +10,14 @@ function clean(value: string | undefined): string {
 
 export function enquiryRoutes(ctx: AppContext): Router {
   const router = Router();
-  const perAddress = createLimiter(10, 15 * 60 * 1000, ctx.now);
-  const duplicates = createLimiter(1, 60 * 1000, ctx.now);
+  const perAddress = createLimiter(ctx, 'enquiries.perAddress', 10, 15 * 60 * 1000);
+  const duplicates = createLimiter(ctx, 'enquiries.duplicates', 1, 60 * 1000);
 
   router.post(
     '/',
     route(async (req, res) => {
       const ipHash = sha256(req.ip || 'unknown').slice(0, 16);
-      if (!perAddress.take(ipHash)) {
+      if (!(await perAddress.take(ipHash))) {
         throw new HttpError(429, 'Too many enquiries submitted from this connection. Please wait a few minutes and try again.');
       }
 
@@ -36,7 +36,7 @@ export function enquiryRoutes(ctx: AppContext): Router {
       const programSlug = clean(data.programSlug);
       const message = clean(data.message);
       const digest = sha256(`${email}|${programSlug}|${message}`);
-      if (!duplicates.take(digest)) {
+      if (!(await duplicates.take(digest))) {
         throw new HttpError(409, 'This enquiry was already submitted moments ago. Our team has received your request.');
       }
 
@@ -75,7 +75,7 @@ export function enquiryRoutes(ctx: AppContext): Router {
           enquiryType: record.enquiryType,
         });
       } catch (error) {
-        duplicates.reset(digest);
+        await duplicates.reset(digest);
         console.error('Failed to save enquiry:', error);
         throw new HttpError(500, 'We could not save your enquiry right now. Please reach out via phone or email directly.');
       }
