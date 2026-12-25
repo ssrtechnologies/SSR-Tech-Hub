@@ -1,0 +1,23 @@
+{
+  "name": "ssr-lab",
+  "productName": "SSR Lab",
+  "version": "1.0.0",
+  "description": "Lock screen and hour timer for the computers at SSR Technologies",
+  "author": "SSR Technologies",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:windows": "electron-builder --win nsis",
+    "build:linux": "electron-builder --linux AppImage deb"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "in.ssrtechnologies.lab",
+    "files": ["main.cjs", "rules.cjs", "preload.cjs", "offline.html", "config.json"],
+    "linux": { "category": "Education", "maintainer": "SSR Technologies" }
+  }
+}

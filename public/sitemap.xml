@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>/</loc></url>
+  <url><loc>/programs</loc></url>
+  <url><loc>/learning-experience</loc></url>
+  <url><loc>/about</loc></url>
+  <url><loc>/contact</loc></url>
+  <url><loc>/privacy-policy</loc></url>
+  <url><loc>/terms-and-conditions</loc></url>
+  <url><loc>/categories/full-stack-development</loc></url>
+  <url><loc>/categories/data-and-ai</loc></url>
+  <url><loc>/categories/cloud-and-devops</loc></url>
+  <url><loc>/categories/programming-foundations</loc></url>
+  <url><loc>/categories/enterprise-systems</loc></url>
+  <url><loc>/categories/ui-ux-and-frontend</loc></url>
+  <url><loc>/programs/full-stack-web-development-react-node</loc></url>
+  <url><loc>/programs/python-for-data-analytics-and-sql</loc></url>
+  <url><loc>/programs/cloud-infrastructure-and-devops-fundamentals</loc></url>
+  <url><loc>/programs/java-backend-and-spring-boot</loc></url>
+  <url><loc>/programs/ui-ux-principles-and-modern-frontend</loc></url>
+  <url><loc>/programs/python-programming-foundations</loc></url>
+  <url><loc>/programs/applied-machine-learning-foundations</loc></url>
+  <url><loc>/programs/relational-databases-and-sql-mastery</loc></url>
+  <url><loc>/programs/core-java-and-problem-solving</loc></url>
+</urlset>

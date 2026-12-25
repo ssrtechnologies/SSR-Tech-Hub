@@ -1,0 +1,6 @@
+{
+  "name": "SSR Tech Hub",
+  "description": "Official educational technology platform by SSR Technologies — explore technology training programs, learning tracks, and submit enquiries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,5 @@
+{
+  "siteUrl": "http://localhost:3000",
+  "whenTimeIsOver": "restart",
+  "whenSomeoneLogsOut": "restart"
+}

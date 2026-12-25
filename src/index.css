@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Official SSR Technologies Brand Palette */
+  --color-brand-cyan: #00abc4;
+  --color-brand-teal: #04798c;
+  --color-brand-teal-hover: #036272;
+  --color-brand-green: #6bd38b;
+  --color-brand-navy: #0f273b;
+  --color-brand-light: #f4f8fa;
+  --color-brand-charcoal: #202020;
+
+  /* Semantic Aliases */
+  --color-ssr-green: #6bd38b;
+  --color-ssr-mint: #6bd38b;
+  --color-ssr-teal: #00abc4;
+  --color-ssr-teal-deep: #04798c;
+  --color-ssr-teal-action: #04798c;
+  --color-ssr-teal-hover: #036272;
+  --color-ssr-navy: #0f273b;
+  --color-ssr-ink: #202020;
+  --color-ssr-muted: #526270;
+  --color-ssr-surface: #f4f8fa;
+  --color-ssr-border: #dde6ec;
+}
+
+:root {
+  --brand-cyan: #00abc4;
+  --brand-teal: #04798c;
+  --brand-teal-hover: #036272;
+  --brand-green: #6bd38b;
+  --brand-navy: #0f273b;
+  --brand-light: #f4f8fa;
+  --brand-charcoal: #202020;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: var(--brand-charcoal);
+    background-color: #ffffff;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-wrap: break-word;
+    overflow-x: clip;
+    color: var(--brand-charcoal);
+    background-color: #ffffff;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    color: var(--brand-navy);
+    text-wrap: balance;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--brand-teal);
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle circuit line backdrop for navy sections */
+.bg-navy-circuit {
+  background-color: var(--brand-navy);
+  background-image:
+    radial-gradient(circle at 12% 20%, rgba(0, 171, 196, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(107, 211, 139, 0.1) 0%, transparent 40%),
+    url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2300ABC4' stroke-opacity='0.11' stroke-width='1'%3E%3Cpath d='M0 40h40l16 16h48'/%3E%3Cpath d='M160 112h-44l-14-14H48'/%3E%3Cpath d='M80 0v32l14 14'/%3E%3Cpath d='M28 160v-44l18-18'/%3E%3Ccircle cx='104' cy='56' r='3' fill='%2300ABC4' fill-opacity='0.18'/%3E%3Ccircle cx='48' cy='98' r='3' fill='%236BD38B' fill-opacity='0.18'/%3E%3Ccircle cx='94' cy='46' r='2' fill='%2300ABC4' fill-opacity='0.18'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, 220px 220px;
+}
+
+/* Slow auto-scrolling tech marquee */
+@keyframes ssr-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ssr-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ssr-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.ssr-marquee-wrap:hover .ssr-marquee-track,
+.ssr-marquee-wrap:focus-within .ssr-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Hide scrollbars cleanly for carousels */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ssr-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+    justify-content: center;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
